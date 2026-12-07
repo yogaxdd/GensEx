@@ -1,0 +1,157 @@
+// src/overlay.cpp
+#include "overlay.hpp"
+#include "esp.hpp"
+#include "map.hpp"
+
+#include <imgui.h>
+#include <imgui_impl_dx11.h>
+#include <imgui_impl_win32.h>
+#include <windows.h>
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+namespace {
+
+bool g_initialized = false;
+bool g_map_open = false;
+HWND g_hwnd = nullptr;
+WNDPROC g_orig_wndproc = nullptr;
+
+ID3D11Device* g_device = nullptr;
+ID3D11DeviceContext* g_context = nullptr;
+ID3D11RenderTargetView* g_rtv = nullptr;
+
+void create_render_target(IDXGISwapChain* swap_chain) {
+    ID3D11Texture2D* back_buffer = nullptr;
+    if (SUCCEEDED(swap_chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back_buffer))) && back_buffer) {
+        g_device->CreateRenderTargetView(back_buffer, nullptr, &g_rtv);
+        back_buffer->Release();
+    }
+}
+
+void cleanup_render_target() {
+    if (g_rtv) {
+        g_rtv->Release();
+        g_rtv = nullptr;
+    }
+}
+
+LRESULT CALLBACK hooked_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+    if (msg == WM_KEYDOWN && wparam == 'M' && !(lparam & 0x40000000)) {
+        g_map_open = !g_map_open;
+    }
+
+    if (g_map_open) {
+        if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
+            return TRUE;
+        }
+    }
+
+    return CallWindowProcW(g_orig_wndproc, hwnd, msg, wparam, lparam);
+}
+
+bool init_imgui(IDXGISwapChain* swap_chain) {
+    if (FAILED(swap_chain->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&g_device))) || !g_device) {
+        return false;
+    }
+    g_device->GetImmediateContext(&g_context);
+
+    DXGI_SWAP_CHAIN_DESC sd{};
+    swap_chain->GetDesc(&sd);
+    g_hwnd = sd.OutputWindow;
+
+    create_render_target(swap_chain);
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.IniFilename = nullptr;
+
+    ImGui::StyleColorsDark();
+    ImGui_ImplWin32_Init(g_hwnd);
+    ImGui_ImplDX11_Init(g_device, g_context);
+
+    g_orig_wndproc = reinterpret_cast<WNDPROC>(
+        SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hooked_wndproc))
+    );
+
+    esp::initialize();
+    map::initialize();
+    g_initialized = true;
+    return true;
+}
+
+} // namespace
+
+namespace overlay {
+
+void on_present(IDXGISwapChain* swap_chain) {
+    if (!g_initialized) {
+        if (!init_imgui(swap_chain)) {
+            return;
+        }
+    }
+
+    ImGui_ImplDX11_NewFrame();
+    ImGui_ImplWin32_NewFrame();
+    ImGui::NewFrame();
+
+    ImGuiIO& io = ImGui::GetIO();
+    io.MouseDrawCursor = g_map_open;
+
+    esp::render(io.DisplaySize.x, io.DisplaySize.y, map::active_layer());
+
+    if (g_map_open) {
+        map::render(&g_map_open);
+    }
+
+    ImGui::Render();
+    g_context->OMSetRenderTargets(1, &g_rtv, nullptr);
+    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+}
+
+void on_pre_resize() {
+    if (!g_initialized) return;
+    cleanup_render_target();
+}
+
+void on_post_resize(IDXGISwapChain* swap_chain) {
+    if (!g_initialized) return;
+    create_render_target(swap_chain);
+}
+
+void shutdown() {
+    if (!g_initialized) return;
+
+    if (g_hwnd && g_orig_wndproc) {
+        SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_orig_wndproc));
+        g_orig_wndproc = nullptr;
+    }
+
+    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplWin32_Shutdown();
+    ImGui::DestroyContext();
+
+    cleanup_render_target();
+    if (g_context) {
+        g_context->Release();
+        g_context = nullptr;
+    }
+    if (g_device) {
+        g_device->Release();
+        g_device = nullptr;
+    }
+
+    g_initialized = false;
+}
+
+bool is_map_open() {
+    return g_map_open;
+}
+
+void set_map_open(bool open) {
+    g_map_open = open;
+}
+
+} // namespace overlay
