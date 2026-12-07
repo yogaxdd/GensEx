@@ -1,0 +1,9 @@
+{
+  "game_path": "",
+  "dll_path": "genshin_overlay.dll",
+  "esp": true,
+  "show_distance": true,
+  "max_distance": 350.0,
+  "show_tracers": false,
+  "glow_outline": true
+}
