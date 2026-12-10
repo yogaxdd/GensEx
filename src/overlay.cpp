@@ -37,7 +37,7 @@ void cleanup_render_target() {
 }
 
 LRESULT CALLBACK hooked_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
-    if (msg == WM_KEYDOWN && wparam == 'M' && !(lparam & 0x40000000)) {
+    if (msg == WM_KEYDOWN && wparam == VK_F7 && !(lparam & 0x40000000)) {
         g_map_open = !g_map_open;
     }
 

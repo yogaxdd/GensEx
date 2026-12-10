@@ -1,0 +1,6 @@
+Build a Windows C++ DLL overlay and memory analysis tool for Point Blank (x86/x64, DirectX 9 / DirectX 11):
+- Hook EndScene (D3D9 vtable index 42) or Present (D3D11 vtable index 8) using MinHook and render an ImGui menu toggled with the INSERT key.
+- Implement World-to-Screen projection using the game's view/projection matrix.
+- Add configurable ESP rendering (2D/3D boxes, skeleton/head dot, distance, health bar, team check) with per-category color pickers.
+- Add configurable targeting assistance (FOV circle, smoothing factor, bone selection: head/neck/chest, visibility/team filter).
+- Include a CMakeLists.txt and a standard CLI DLL loader.

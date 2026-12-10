@@ -29,6 +29,11 @@ jobs:
       - name: Build Release
         run: cmake --build build --config Release
 
+      - name: Configure & Build TreesEx
+        run: |
+          cmake -S TreesEx -B TreesEx/build -A x64
+          cmake --build TreesEx/build --config Release
+
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -36,3 +41,4 @@ jobs:
           path: |
             build/Release/genshin_overlay.dll
             build/Release/genshin_loader.exe
+            TreesEx/build/Release/trees_overlay.dll

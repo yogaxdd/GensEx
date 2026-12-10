@@ -49,7 +49,7 @@ esp::MapLayer active_layer() {
 
 void render(bool* open) {
     ImGui::SetNextWindowSize(ImVec2(980.0f, 680.0f), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Genshin Impact 7.2 Interactive Map [M]", open, ImGuiWindowFlags_NoCollapse)) {
+    if (!ImGui::Begin("Genshin Impact 7.2 Interactive Map [F7]", open, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End();
         return;
     }
