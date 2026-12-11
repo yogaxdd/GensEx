@@ -108,13 +108,16 @@ void on_present(IDXGISwapChain* swap_chain) {
             if (ImGui::BeginTabBar("TreesTabs")) {
                 if (ImGui::BeginTabItem("Player")) {
                     ImGui::Checkbox("Godmode (Anti-Death)", &st.godmode);
+                    ImGui::Checkbox("No Tripping", &st.no_trip);
+                    ImGui::Checkbox("Auto Respawn", &st.auto_respawn);
                     ImGui::SliderFloat("Speed Multiplier", &st.speed_mult, 1.0f, 10.0f, "%.1fx");
                     ImGui::EndTabItem();
                 }
 
                 if (ImGui::BeginTabItem("Economy & Unlocks")) {
                     ImGui::Text("Current Coins: %d", st.current_coins);
-                    ImGui::Text("Level Reached: %d", st.level_reached);
+                    ImGui::Text("Level Reached: %d | Checkpoint: %d", st.level_reached, st.checkpoint);
+                    ImGui::Checkbox("Disable Kaizo Mode", &st.disable_kaizo);
                     ImGui::InputInt("Amount", &st.coins_to_add);
                     if (ImGui::Button("Add Coins")) {
                         mono_bridge::add_coins(st.coins_to_add);

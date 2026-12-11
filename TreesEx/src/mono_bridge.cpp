@@ -42,11 +42,15 @@ MonoClass* g_pc_class = nullptr;
 MonoClassField* g_pc_instance = nullptr;
 MonoClassField* g_pc_speed_mult = nullptr;
 MonoClassField* g_pc_dead = nullptr;
+MonoClassField* g_pc_tripping = nullptr;
+MonoClassField* g_pc_auto_respawn = nullptr;
 
 MonoClass* g_pd_class = nullptr;
 MonoClassField* g_pd_active_file = nullptr;
 MonoClassField* g_pd_coin_count = nullptr;
 MonoClassField* g_pd_level_reached = nullptr;
+MonoClassField* g_pd_checkpoint = nullptr;
+MonoClassField* g_pd_kaizo = nullptr;
 
 mono_bridge::CheatState g_state{};
 
@@ -103,6 +107,8 @@ bool initialize() {
         g_pc_instance = p_mono_class_get_field_from_name(g_pc_class, "instance");
         g_pc_speed_mult = p_mono_class_get_field_from_name(g_pc_class, "speedMult");
         g_pc_dead = p_mono_class_get_field_from_name(g_pc_class, "dead");
+        g_pc_tripping = p_mono_class_get_field_from_name(g_pc_class, "tripping");
+        g_pc_auto_respawn = p_mono_class_get_field_from_name(g_pc_class, "autoRespawn");
     }
 
     g_pd_class = p_mono_class_from_name(g_image, "", "PlayerData");
@@ -110,6 +116,8 @@ bool initialize() {
         g_pd_active_file = p_mono_class_get_field_from_name(g_pd_class, "activeFile");
         g_pd_coin_count = p_mono_class_get_field_from_name(g_pd_class, "coinCount");
         g_pd_level_reached = p_mono_class_get_field_from_name(g_pd_class, "levelReached");
+        g_pd_checkpoint = p_mono_class_get_field_from_name(g_pd_class, "checkpoint");
+        g_pd_kaizo = p_mono_class_get_field_from_name(g_pd_class, "kaizo");
     }
 
     g_state.attached = (g_pc_class != nullptr && g_pd_class != nullptr);
@@ -127,6 +135,13 @@ void tick() {
             bool dead = false;
             p_mono_field_set_value(pc, g_pc_dead, &dead);
         }
+        if (g_state.no_trip && g_pc_tripping) {
+            bool trip = false;
+            p_mono_field_set_value(pc, g_pc_tripping, &trip);
+        }
+        if (g_pc_auto_respawn) {
+            p_mono_field_set_value(pc, g_pc_auto_respawn, &g_state.auto_respawn);
+        }
     }
 
     if (MonoObject* pd = get_static_object(g_pd_class, g_pd_active_file)) {
@@ -135,6 +150,13 @@ void tick() {
         }
         if (g_pd_level_reached) {
             p_mono_field_get_value(pd, g_pd_level_reached, &g_state.level_reached);
+        }
+        if (g_pd_checkpoint) {
+            p_mono_field_get_value(pd, g_pd_checkpoint, &g_state.checkpoint);
+        }
+        if (g_state.disable_kaizo && g_pd_kaizo) {
+            bool kz = false;
+            p_mono_field_set_value(pd, g_pd_kaizo, &kz);
         }
     }
 }

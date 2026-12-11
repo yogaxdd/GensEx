@@ -7,16 +7,17 @@ namespace mono_bridge {
 
 struct CheatState {
     bool godmode = false;
-    bool noclip = false;
-    bool fly = false;
+    bool no_trip = false;
+    bool auto_respawn = true;
+    bool disable_kaizo = false;
     float speed_mult = 1.0f;
-    float fly_speed = 12.0f;
     int32_t coins_to_add = 100;
 
     // Live readouts
     bool attached = false;
     int32_t current_coins = 0;
     int32_t level_reached = 0;
+    int32_t checkpoint = -1;
 };
 
 bool initialize();
