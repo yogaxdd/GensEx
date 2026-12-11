@@ -42,3 +42,4 @@ jobs:
             build/Release/genshin_overlay.dll
             build/Release/genshin_loader.exe
             TreesEx/build/Release/trees_overlay.dll
+            TreesEx/build/Release/trees_loader.exe

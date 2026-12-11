@@ -37,3 +37,11 @@ target_link_libraries(trees_overlay PRIVATE
 if(MSVC)
     target_compile_options(trees_overlay PRIVATE /W4 /O2 /EHsc)
 endif()
+
+add_executable(trees_loader
+    loader/main.cpp
+)
+
+if(MSVC)
+    target_compile_options(trees_loader PRIVATE /W4 /O2 /EHsc)
+endif()
